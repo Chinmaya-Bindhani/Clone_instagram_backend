@@ -1,0 +1,25 @@
+# Python-generated files
+__pycache__/
+*.py[oc]
+build/
+dist/
+wheels/
+*.egg-info
+.pyc
+# Virtual environments
+.venv
+.env
+/config/settings/local.py
+.env.local
+
+/identity/tasks.py
+
+*.sqlite3
+
+
+
+# IDE configuration
+.idea/
+.vscode/
+*.pyc
+*.xml
