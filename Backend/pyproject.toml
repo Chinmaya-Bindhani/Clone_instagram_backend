@@ -5,10 +5,16 @@ description = "Add your description here"
 readme = "README.md"
 requires-python = ">=3.12"
 dependencies = [
+    "boto3>=1.45.8",
+    "boto3-stubs~=1.45.8",
+    "botocore>=1.45.8",
     "dj-database-url>=3.2.0",
     "django==5.2",
     "django-environ>=0.14.0",
     "djangorestframework>=3.18.3",
     "djangorestframework-simplejwt[crypto]>=5.5.1",
+    "pillow>=13.0.0",
     "psycopg2-binary>=2.9.13",
+    "python-dotenv>=1.2.4",
+    "requests>=2.34.2",
 ]
