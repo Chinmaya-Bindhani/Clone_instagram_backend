@@ -23,3 +23,7 @@ wheels/
 .vscode/
 *.pyc
 *.xml
+.env.prod
+docs.txt
+user/keys/private.pem
+../docs/
