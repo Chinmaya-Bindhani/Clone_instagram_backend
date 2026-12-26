@@ -2,9 +2,11 @@ import os
 import boto3
 import requests
 from botocore.config import Config
-from dotenv import load_dotenv
+import  environ
+from pathlib import  Path
 
-load_dotenv()
+BASE_DIR = Path(__file__).resolve().parent.parent
+environ.Env.read_env(BASE_DIR / '.env.prod')
 
 RAW = os.environ["S3_RAW_BUCKET"]
 MEDIA = os.environ["S3_MEDIA_BUCKET"]
@@ -18,6 +20,7 @@ s3 = boto3.client(
     region_name=os.environ["S3_REGION"],
     config=Config(
         signature_version="s3v4",
+        s3={"addressing_style": os.getenv("S3_ADDRESSING_STYLE", "path")},
         request_checksum_calculation="when_required",   # add
         response_checksum_validation="when_required",   # add
     ),
