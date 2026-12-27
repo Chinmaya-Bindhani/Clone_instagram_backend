@@ -49,3 +49,15 @@ def delete_raw(key):
 
 def public_url(key):
     return f"{settings.MEDIA_CDN_BASE_URL}/{key}"
+
+def download_raw(key,path):
+    client().download_file(settings.S3_RAW_BUCKET,key,path)
+
+def upload_media(path,key,content_type):
+    client().upload_file(
+        path, settings.S3_MEDIA_BUCKET,key,
+        ExtraArgs = {
+            "ContentType":content_type,
+            "CacheControl":"public, max-age=31536000, immutable",
+        },
+    )
