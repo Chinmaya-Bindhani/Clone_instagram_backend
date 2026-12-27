@@ -3,8 +3,8 @@ from django.conf import settings
 from rest_framework.exceptions import  ValidationError
 from .. import storage
 from ..models import  Media
-
-
+from ..tasks import process_media
+from django.db import  transaction
 MB = 1024 *1024
 
 # SUPPORTED CONTENT_TYPES FOR INSTAGRAM
@@ -50,12 +50,8 @@ def complete_upload(media):
     media.size_bytes = real_size
     media.status = Media.Status.UPLOADED
     media.save(update_fields=["size_bytes","status"])
+    transaction.on_commit(lambda: process_media.delay(str(media.id)))
     return media
-
-
-
-
-
 
 
 
