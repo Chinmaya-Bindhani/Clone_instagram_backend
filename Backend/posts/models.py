@@ -42,6 +42,7 @@ class Media(models.Model):
     content_type = models.CharField(max_length=100)
     original_key = models.CharField(max_length=500)
     variants = models.JSONField(default=dict)
+    declared_size = models.PositiveBigIntegerField(default=0)
     size_bytes = models.PositiveBigIntegerField(null=True)
     width = models.PositiveIntegerField(null=True)
     height = models.PositiveIntegerField(null=True)
