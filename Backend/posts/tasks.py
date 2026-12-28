@@ -1,6 +1,6 @@
 import os
 import tempfile
-
+from .services.posts import publish_if_ready
 from celery import shared_task
 from PIL import Image, ImageOps, UnidentifiedImageError
 
@@ -52,6 +52,10 @@ def process_media(self, media_id):
         raise self.retry(exc=exc)
 
     media.status = Media.Status.READY
+    media.save(update_fields=["status", "width", "height", "variants"])
+    post_id = Media.objects.values_list("post_id", flat=True).get(id=media_id)
+    if post_id:
+        publish_if_ready(post_id)
     media.save()
 
 

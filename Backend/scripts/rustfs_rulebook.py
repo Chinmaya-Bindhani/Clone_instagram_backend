@@ -10,6 +10,7 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 environ.Env.read_env(BASE_DIR / ".env.prod", overwrite=True)
 
 MEDIA = os.environ["S3_MEDIA_BUCKET"]
+RAW = os.environ["S3_RAW_BUCKET"]
 
 s3 = boto3.client(
     "s3",
@@ -36,3 +37,18 @@ policy = {
 }
 s3.put_bucket_policy(Bucket=MEDIA, Policy=json.dumps(policy))
 print("policy set on", MEDIA)
+
+s3.put_bucket_cors(
+    Bucket=RAW,
+    CORSConfiguration={
+        "CORSRules": [{
+            "AllowedOrigins": ["http://localhost:5173", "http://127.0.0.1:5173"],
+            "AllowedMethods": ["GET", "PUT", "HEAD"],
+            "AllowedHeaders": ["*"],
+            "ExposeHeaders": ["ETag"],
+            "MaxAgeSeconds": 3600,
+        }]
+    },
+)
+print("cors set on", RAW)
+

@@ -4,6 +4,8 @@ from django.contrib.auth.password_validation import validate_password
 from django.core.exceptions import ValidationError as DjangoValidatorError
 from django.db import  IntegrityError,transaction
 from rest_framework import  serializers
+from django.core.validators import RegexValidator
+from rest_framework.fields import CharField
 
 User = get_user_model()
 
@@ -64,3 +66,34 @@ class ViewMe(serializers.ModelSerializer):
     class Meta:
         model = User
         fields = ["id", "email", "username", "first_name", "last_name"]
+
+
+class VerifyChangePasswordOTPSerializer(serializers.Serializer):
+    challenge_id = serializers.UUIDField()
+    otp = serializers.CharField(
+        min_length=6,
+        max_length=6,
+        trim_whitespace=False,
+        validators=[RegexValidator(r"^[0-9]{6}$", "Enter a 6-digit OTP.")]
+    )
+
+class CompleteChangePasswordSerializer(serializers.Serializer):
+    reset_token = serializers,CharField(
+        write_only=True,
+        trim_whitespace=False
+    )
+    new_password= serializers.CharField(write_only=True,max_length=128,trim_whitespace=False)
+    confirm_new_password= serializers.CharField(write_only=True,max_length=128,trim_whitespace=False)
+
+    def validate(self, attrs):
+        if attrs['new_password'] != attrs["confirm_new_password"]:
+            raise  serializers.ValidationError("both passwords are not identical")
+        user = self.context["request"].user
+        try:
+            validate_password(attrs["new_password"],user)
+        except DjangoValidatorError as exc:
+            raise serializers.ValidationError({
+                "new_password": exc.messages
+            }) from exc
+        attrs.pop("confirm_new_password")
+        return attrs

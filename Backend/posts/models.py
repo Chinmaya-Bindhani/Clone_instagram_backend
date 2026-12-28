@@ -14,7 +14,8 @@ class Post(models.Model):
     caption = models.TextField(max_length=2200, blank=True)
     status = models.CharField(max_length=12, choices= Status.choices,default=Status.PROCESSING)
     created_at = models.DateTimeField(auto_now_add=True)
-
+    like_count = models.PositiveIntegerField(default=0)
+    comment_count = models.PositiveIntegerField(default=0)
     class Meta:
         indexes = [
             models.Index(fields=["status","-created_at"]),
@@ -48,6 +49,7 @@ class Media(models.Model):
     height = models.PositiveIntegerField(null=True)
     duration_sec = models.FloatField(null=True)
     created_at = models.DateTimeField(auto_now_add=True)
+
 
     class Meta:
         ordering = ["position"]

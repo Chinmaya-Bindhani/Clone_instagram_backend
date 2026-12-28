@@ -19,6 +19,13 @@ services:
       test: [ "CMD", "redis-cli", "ping" ]
       interval: 5s
       retries: 10
+  redis_otp:
+    image: redis:7-alpine
+    ports: ["6557:6379"]
+    healthcheck:
+      test: [ "CMD", "redis-cli", "ping" ]
+      interval: 5s
+      retries: 10
   rustfs:
     image: rustfs/rustfs:latest
     ports:
