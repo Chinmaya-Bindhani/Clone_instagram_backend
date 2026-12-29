@@ -10,9 +10,10 @@ from django.db.models import Exists,OuterRef,Prefetch, Q
 from rest_framework import generics
 from rest_framework.exceptions import PermissionDenied
 from rest_framework.pagination import CursorPagination
-from .models import Like,Post
-from .serializers import PostCreateserializer,PostSerializer
-from .services import posts as post_services
+from .models import Like,Post,Comment
+from .serializers import PostCreateserializer,PostSerializer,CommentCreateSerializer,CommentSerializer
+from .services import posts as post_services,interactions
+
 #=========================================================
 
 class UploadInitView(APIView):
@@ -42,7 +43,6 @@ class UploadCompleteView(APIView):
         )
         uploads.complete_upload(media)
         return Response({"media_id": media.id, "status": media.status}, status=202)
-
 
 class FeedPagination(CursorPagination):
     ordering ="-created_at"
@@ -84,4 +84,73 @@ class PostDetailView(generics.RetrieveDestroyAPIView):
         if instance.author_id != self.request.user.id:
             raise PermissionDenied(" this post isnt yours ")
         instance.delete()
-        
+
+class PostLikeView(APIView):
+    throttle_classes =[ScopedRateThrottle]
+    throttle_scope = "like"
+
+    def post(self,request,pk):
+        post = get_object_or_404(Post,pk=pk, status = Post.Status.PUBLISHED)
+        count = interactions.like_post(request.user, post.id)
+        return Response({
+            "liked": True, "like_count": count
+        })
+
+    def delete(self,request,pk):
+        post = get_object_or_404(Post,pk=pk, status = Post.Status.PUBLISHED)
+        count = interactions.unlike_post(request.user, post.id)
+        return Response({
+            "liked": False, "like_count": count
+        })
+
+class CommentPagination(CursorPagination):
+    ordering = ("-created_at","-id")
+    page_size = 20
+
+class ReplyPagination(CursorPagination):
+    ordering = ("-created_at","id")
+    page_size = 20
+
+class CommentListCreateView(generics.ListCreateAPIView):
+    serializer_class = CommentSerializer
+    pagination_class = CommentPagination
+    throttle_scope ="comment"
+
+    def get_throttles(self):
+        return [ScopedRateThrottle()] if self.request.method == "POST" else []
+
+    def get_post(self):
+        return get_object_or_404(Post, pk=self.kwargs["pk"], status=Post.Status.PUBLISHED)
+
+    def get_queryset(self):
+        post = self.get_post()
+        return (Comment.objects.filter(post=post, parent__isnull=True)
+                .select_related("user", "reply_to_user"))
+
+    def create(self, request, *args, **kwargs):
+        post = self.get_post()
+        s = CommentCreateSerializer(data=request.data)
+        s.is_valid(raise_exception=True)
+        comment = interactions.add_comment(
+            request.user, post, s.validated_data["text"],
+            s.validated_data.get("parent_id"),
+        )
+        comment = Comment.objects.select_related("user", "reply_to_user").get(pk=comment.pk)
+        return Response(CommentSerializer(comment).data, status=201)
+
+class ReplyListView(generics.ListAPIView):
+    serializer_class = CommentSerializer
+    pagination_class = ReplyPagination
+
+    def get_queryset(self):
+        parent = get_object_or_404(Comment, pk=self.kwargs["pk"], parent__isnull=True)
+        return parent.replies.select_related("user", "reply_to_user")
+
+class CommentDeleteView(APIView):
+    def delete(self, request, pk):
+        comment = get_object_or_404(Comment.objects.select_related("post"), pk=pk)
+
+        if request.user.id not in (comment.user_id, comment.post.author_id):
+            raise PermissionDenied("Not allowed.")
+        interactions.delete_comment(comment)
+        return Response(status=204)
